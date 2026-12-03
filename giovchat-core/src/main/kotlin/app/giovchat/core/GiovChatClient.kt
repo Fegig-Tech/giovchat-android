@@ -851,6 +851,18 @@ internal class GiovChatClient(
         return GiovRatingResult.fromJson(reply.body, clock()) ?: throw GiovInvalidResponseException("Invalid rating response.", reply.status)
     }
 
+    /** `POST /conversations/{id}/nps` (score 0 to 10). A null [requestId] answers the conversation's open card. */
+    suspend fun submitNps(score: Int, comment: String?, requestId: String?, session: GiovSession? = null): GiovNpsResult {
+        val body = buildJsonObject {
+            put("score", score)
+            if (requestId != null) put("requestId", requestId)
+            comment?.trim()?.takeIf { it.isNotEmpty() }?.let { put("comment", it) }
+        }
+        val reply = visitorCall("/nps", body, session)
+        if (!reply.ok) throw ratingError(reply)
+        return GiovNpsResult.fromJson(reply.body, clock()) ?: throw GiovInvalidResponseException("Invalid survey response.", reply.status)
+    }
+
     /** `POST /conversations/{id}/messages/{messageId}/feedback`. A null [vote] sends `none`. */
     suspend fun submitFeedback(messageId: String, vote: GiovAnswerVote?, reason: String?) {
         if (feedbackUnsupported) throw GiovServerException("This server has no answer feedback.", 404, "not_found")

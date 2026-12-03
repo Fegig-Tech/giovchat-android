@@ -3,6 +3,8 @@
 Add the Giov visitor chat to an Android app: the same conversations, bot (GiovBot) and team inbox as the web widget,
 the React Native SDK and the Flutter SDK.
 
+**Install guide:** [giovchat.app/docs/mobile/android](https://giovchat.app/docs/mobile/android)
+
 | Module | What it is |
 | --- | --- |
 | `giovchat-core` | Pure Kotlin/JVM: config, sessions, realtime socket, outbox, streaming replies, attachments, unread counts, push registration and the chat markdown parser. No UI, no Android dependency. |
@@ -36,8 +38,8 @@ Then add the module you need:
 
 ```kotlin
 dependencies {
-    implementation("app.giovchat:giovchat-compose:0.2.0")   // the Compose screen; brings giovchat-core
-    // implementation("app.giovchat:giovchat-core:0.2.0")   // only the controller, for your own UI
+    implementation("app.giovchat:giovchat-compose:0.3.0")   // the Compose screen; brings giovchat-core
+    // implementation("app.giovchat:giovchat-core:0.3.0")   // only the controller, for your own UI
 }
 ```
 
@@ -118,7 +120,8 @@ Common to both overloads:
 | `theme: GiovThemeMode?` | `LIGHT`, `DARK` or `AUTO` (device); overrides the dashboard. |
 | `primaryColor: Color?` | Overrides the dashboard's brand colour (header, visitor bubbles, buttons). |
 | `styleOverrides` | Fonts and colours per surface (below). |
-| `attachmentPicker` | Enables attachments with your own picker (below). Without it the attach button is hidden. |
+| `attachmentPicker` | Your own picker (below). Without it the built-in Photo Picker / document picker is used. |
+| `attachmentsEnabled` | `false` turns attachments off (default `true`). |
 | `onOpenUrl: ((String) -> Unit)?` | How links and attachments open (default `ACTION_VIEW`). Only http(s) and mailto links reach it. |
 | `imageLoader` | Loads avatars and image attachments; default is a small OkHttp loader with a memory cache. Implement `GiovImageLoader` to use Coil or Glide. |
 | `safeArea` | Keeps content clear of the status bar, cutouts, keyboard and navigation bar. Turn off if a parent already applies the insets. |
@@ -228,7 +231,11 @@ chat.presentRating()                                           // open the built
 
 ## Attachments
 
-Attachments are enabled when you pass an `attachmentPicker` and a conversation exists (uploads need one). The SDK
+Attachments are available once a conversation exists (uploads need one) and the bot's policy allows them. With no
+`attachmentPicker` the chat uses the system Photo Picker when only images are allowed, otherwise the system document
+picker (`ACTION_OPEN_DOCUMENT`, which also browses photos); neither needs a storage or media permission
+(`rememberGiovAttachmentPicker()` is the same picker, for your own layouts). Pass `attachmentsEnabled = false` to turn
+attachments off. To use your own picker instead, pass an `attachmentPicker`. The SDK
 passes your picker the types the bot accepts, how many more files fit and the size limit, then checks what comes back
 against the policy (`controller.checkFiles`), shows the problems as a sentence and the files as removable chips, and
 uploads with progress when the visitor sends.

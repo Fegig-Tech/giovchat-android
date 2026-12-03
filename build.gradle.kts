@@ -31,7 +31,7 @@ subprojects {
             coordinates(project.group.toString(), project.name, project.version.toString())
             pom {
                 inceptionYear.set("2026")
-                url.set("https://github.com/Fegig-Tech/giovchat-android")
+                url.set("https://giovchat.app/docs/mobile/android")
                 licenses {
                     license {
                         name.set("MIT License")

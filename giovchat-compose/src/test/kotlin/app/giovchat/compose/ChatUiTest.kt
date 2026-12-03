@@ -323,6 +323,24 @@ class ChatUiTest {
     }
 
     @Test
+    fun withoutAPickerTheBuiltInOneOffersAttach() {
+        val rig = UiRig(rule)
+        rig.show()
+        rig.begin()
+        rule.onNodeWithTag("giov-attach").assertExists()
+        rig.finish()
+    }
+
+    @Test
+    fun attachmentsEnabledFalseHidesTheAttachButton() {
+        val rig = UiRig(rule)
+        rig.show(attachments = false)
+        rig.begin()
+        rule.onNodeWithTag("giov-attach").assertDoesNotExist()
+        rig.finish()
+    }
+
+    @Test
     fun attachmentsThePickerRunsThroughThePolicyAndChipsShowUntilSent() {
         val rig = UiRig(rule)
         var asked: GiovPickerRequest? = null

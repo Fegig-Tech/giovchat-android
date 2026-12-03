@@ -156,6 +156,8 @@ public data class GiovMessage(
     val rating: GiovRatingBlock? = null,
     /** The visitor's own thumb on this GiovBot answer. */
     val feedback: GiovAnswerVote? = null,
+    /** The NPS survey this message carries (an `nps` block), if any. */
+    val nps: GiovNpsBlock? = null,
 ) {
     /**
      * A stable list key: it is the same before and after the server stores the message and when a streamed
@@ -199,6 +201,7 @@ public data class GiovMessage(
                 streamId = map["streamId"].asNonEmpty(),
                 // Only the rating block is drawn; every other block type is ignored (unknown blocks must be).
                 rating = if (agent) map["blocks"].asArray()?.firstNotNullOfOrNull { GiovRatingBlock.fromJson(it) } else null,
+                nps = if (agent) map["blocks"].asArray()?.firstNotNullOfOrNull { GiovNpsBlock.fromJson(it) } else null,
                 feedback = if (isBot) GiovAnswerVote.fromWire(map["feedback"].asString()) else null,
             )
         }

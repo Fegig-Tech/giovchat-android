@@ -47,15 +47,10 @@ import app.giovchat.core.GiovUploadProgress
 internal const val MAX_MESSAGE_CHARS = 2000
 
 /**
- * [text] cut to [MAX_MESSAGE_CHARS], so a paste over the limit keeps what fits instead of being dropped; never in the
- * middle of a surrogate pair (an emoji is kept whole or left out).
+ * Whether [text] as it will be sent (trimmed) is over [MAX_MESSAGE_CHARS]. Nothing is cut: the composer warns and
+ * Send waits until the message fits.
  */
-internal fun limitMessage(text: String): String {
-    if (text.length <= MAX_MESSAGE_CHARS) return text
-    var end = MAX_MESSAGE_CHARS
-    if (Character.isHighSurrogate(text[end - 1])) end--
-    return text.substring(0, end)
-}
+internal fun isMessageTooLong(text: String): Boolean = text.trim().length > MAX_MESSAGE_CHARS
 
 /** The composer row: attach, multiline input and send. A null [onAttach] hides the attach button. */
 @Composable
@@ -68,16 +63,20 @@ internal fun Composer(
     onSend: () -> Unit,
     onAttach: (() -> Unit)?,
     attachEnabled: Boolean,
+    tooLong: Boolean = false,
 ) {
     val look = LocalGiovLook.current
     val strings = look.strings
     val hairline = look.divider
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
             .background(look.composerColor)
             .topHairline(hairline)
             .padding(10.dp),
+    ) {
+    Row(
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -102,7 +101,7 @@ internal fun Composer(
         val inputLabel = strings.messageInput
         BasicTextField(
             value = text,
-            onValueChange = { onTextChange(limitMessage(it)) },
+            onValueChange = onTextChange,
             enabled = enabled,
             minLines = 1,
             maxLines = 5,
@@ -142,6 +141,17 @@ internal fun Composer(
         ) {
             GiovIcon(GiovGlyph.ARROW_UP, look.buttonTextColor, 22.dp)
         }
+    }
+    if (tooLong) {
+        BasicText(
+            strings.messageTooLong(MAX_MESSAGE_CHARS),
+            style = look.errorStyle.copy(fontSize = 12.sp),
+            modifier = Modifier
+                .padding(start = 4.dp, end = 4.dp, top = 8.dp)
+                .testTag("giov-too-long")
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
     }
 }
 

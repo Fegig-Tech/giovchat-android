@@ -4,6 +4,21 @@ All notable changes to the Giov Android SDK. The format follows Keep a Changelog
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- **NPS survey card:** the `nps` message block ("How likely are you to recommend us?", sent after a conversation is closed) is drawn as a card with the scale 0 to 10 and an optional comment (1,000 characters), answered with `POST /conversations/{id}/nps`. The answer shows at once and is rolled back with a message when it fails; the card then shows "Thanks · n/10" and can be changed for 24 hours after the first answer; it is read-only past `closesAt` (7 days to answer) or when the server answers `nps_closed` or `request_not_found`. The scale is a radio group with accessible labels ("7 out of 10"), in the five shipped languages. `showsRatingCard = false` also turns it off. New `GiovChatController.submitNps`, `GiovNpsBlock`, `GiovNpsResult`, `GiovNpsCardState`, `GiovNpsStrings` (`GiovChatStrings.nps`) and `GiovChatException.npsFailure`.
+- **Built-in attachment picker:** with no `attachmentPicker`, the attach button opens the system Photo Picker when only images are allowed, otherwise the system document picker (`ACTION_OPEN_DOCUMENT`, which also browses photos). Neither needs a storage or media permission. `rememberGiovAttachmentPicker()` is public; pass `attachmentPicker` to use your own, or `attachmentsEnabled = false` to turn attachments off. `giovchat-compose` now depends on `androidx.activity:activity-compose`.
+- **Message-length warning:** a message over 2,000 characters is no longer cut. "Message is too long. Keep it under 2000 characters." shows under the composer (a polite live region for TalkBack, in the five shipped languages) and Send waits until it fits. New string `messageTooLong`.
+
+### Changed
+
+- Source compatibility: every new public parameter sits at the end of its list with a default (`GiovChat(..., attachmentsEnabled)`, `GiovChatStrings(..., nps, messageTooLong)`, `GiovChatStrings.withOverrides(..., nps, messageTooLong)`, `GiovMessage(..., nps)`), so positional calls, `componentN` and `copy` keep working. Still source-breaking: `GiovMessage` and `GiovChatStrings` gain components (a destructuring declaration still compiles; code that uses every component positionally does not), and their `equals` now include the new fields.
+- The built-in picker no longer drops a file silently: one whose provider reports no type is refused by the policy check by name ("this file type is not allowed"), one that reports no size is measured by reading it, and a pick holding more files than fit says "up to N files". A pick result that arrives after the screen was recreated (a rotation while the picker was open) is dropped with the old composition: the visitor picks again.
+- The Maven Central project URL (POM `url`) and the README link to this SDK's install guide,
+  [giovchat.app/docs/mobile/android](https://giovchat.app/docs/mobile/android).
+
 ## [0.2.0] - 2026-11-13
 
 ### Added

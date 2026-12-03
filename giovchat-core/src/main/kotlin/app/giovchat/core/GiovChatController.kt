@@ -1064,6 +1064,41 @@ public class GiovChatController(
             }
         }
 
+    /**
+     * Answers the NPS survey [requestId] (the open one when null) with [score], 0 to 10, and an optional [comment] (at
+     * most 1,000 characters; longer text is cut). The answer shows at once and is rolled back when the server refuses;
+     * the thrown [GiovChatException] tells why (see [npsFailure]): `nps_closed` and `request_not_found` make the card
+     * read-only. The visitor may change the answer for 24 hours after the first one.
+     */
+    public suspend fun submitNps(score: Int, comment: String? = null, requestId: String? = null): GiovNpsResult =
+        withContext(dispatcher) {
+            if (disposed) throw GiovDisconnectedException()
+            if (score !in GIOV_NPS_SCORES) throw GiovServerException("The score must be 0 to 10.", 400, "invalid_nps")
+            val text = comment?.trim()?.let { GiovNpsCardState.clampComment(it) }
+            val target = requestId ?: messages.lastOrNull { it.nps?.phaseAt(clock()) == GiovRatingPhase.OPEN }?.nps?.requestId
+            val previous = target?.let { id -> messages.firstOrNull { it.nps?.requestId == id }?.nps }
+            if (previous != null) {
+                messages = patchNps(messages, previous.requestId, previous.closesAt, score, text?.ifEmpty { null })
+                changed()
+            }
+            try {
+                val result = client.submitNps(score, text, requestId ?: target, session)
+                if (disposed) return@withContext result
+                messages = patchNps(messages, result.requestId, result.closesAt, result.score, result.comment)
+                changed()
+                result
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val failure = e.toGiovException()
+                if (!disposed && previous != null) {
+                    messages = patchNps(messages, previous.requestId, if (failure.npsFailure == GiovRatingFailure.Closed) minOf(previous.closesAt, clock()) else previous.closesAt, previous.score, previous.comment)
+                    changed()
+                }
+                throw failure
+            }
+        }
+
     /** Takes the optimistic answer back, and makes the card read-only or hidden when the server said so. */
     private fun settleRatingFailure(failure: GiovRatingFailure, previous: GiovRatingBlock, messageId: String) {
         messages = messages.map { message ->

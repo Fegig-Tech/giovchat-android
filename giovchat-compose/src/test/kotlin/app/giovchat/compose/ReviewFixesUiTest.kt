@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import app.giovchat.core.GiovChatPhase
 import app.giovchat.core.GiovPickedFile
 import org.junit.Assert.assertEquals
@@ -45,17 +47,39 @@ class ReviewFixesUiTest {
         rule.onNodeWithTag("giov-input").fetchSemanticsNode().config[SemanticsProperties.EditableText].text
 
     @Test
-    fun aMessageIsCappedAt2000Utf16UnitsWithoutSplittingAnEmoji() {
-        assertEquals(2000, limitMessage("a".repeat(2100)).length)
-        val emoji = "a".repeat(1999) + "😀" // the pair would end at 2001
-        assertEquals("a".repeat(1999), limitMessage(emoji))
-        assertEquals("short", limitMessage("short"))
+    fun theLengthRuleCountsTheTrimmedTextInUtf16Units() {
+        assertFalse(isMessageTooLong("a".repeat(2000)))
+        assertTrue(isMessageTooLong("a".repeat(2001)))
+        assertFalse("trailing blanks are trimmed before sending", isMessageTooLong("a".repeat(2000) + "   " + "\n"))
+        assertTrue("an emoji counts as two units, as on the server", isMessageTooLong("a".repeat(1999) + "😀"))
+        assertFalse(isMessageTooLong(""))
+    }
 
+    @Test
+    fun aPasteOverTheLimitIsKeptWarnsBlocksSendAndClearsWhenItFits() {
         val rig = UiRig(rule)
         rig.show()
-        rule.onNodeWithTag("giov-input").performTextInput("x".repeat(2100))
+        rule.onNodeWithTag("giov-input").performTextInput("x".repeat(2000))
         rig.settle()
-        assertEquals("a paste over the limit keeps what fits", 2000, inputText().length)
+        rule.onNodeWithTag("giov-too-long").assertDoesNotExist()
+        rule.onNodeWithTag("giov-send").assertIsEnabled()
+
+        rule.onNodeWithTag("giov-input").performTextReplacement("y".repeat(2500))
+        rig.settle()
+        assertEquals("a paste is never cut silently", 2500, inputText().length)
+        rule.onNodeWithTag("giov-too-long").assertExists()
+        rule.onNodeWithText("Message is too long. Keep it under 2000 characters.").assertExists()
+        assertEquals(
+            "announced to screen readers",
+            LiveRegionMode.Polite,
+            rule.onNodeWithTag("giov-too-long").fetchSemanticsNode().config[SemanticsProperties.LiveRegion],
+        )
+        rule.onNodeWithTag("giov-send").assertIsNotEnabled()
+
+        rule.onNodeWithTag("giov-input").performTextReplacement("z".repeat(1500))
+        rig.settle()
+        rule.onNodeWithTag("giov-too-long").assertDoesNotExist()
+        rule.onNodeWithTag("giov-send").assertIsEnabled()
         rig.finish()
     }
 

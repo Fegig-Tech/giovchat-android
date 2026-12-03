@@ -147,6 +147,9 @@ class FakeServer(private val now: () -> Long) : GiovHttp {
     var ratingResponder: ((LoggedRequest) -> Triple<Int, Map<String, Any?>, Map<String, String>>)? = null
     var feedbackResponder: ((LoggedRequest) -> Triple<Int, Map<String, Any?>, Map<String, String>>)? = null
 
+    /** Answers for the NPS route; without one it is an unknown route. */
+    var npsResponder: ((LoggedRequest) -> Triple<Int, Map<String, Any?>, Map<String, String>>)? = null
+
     fun count(key: String): Int = calls[key] ?: 0
 
     fun to(path: String, method: String? = null): List<LoggedRequest> = requests.filter { it.path == path && (method == null || it.method == method) }
@@ -214,6 +217,11 @@ class FakeServer(private val now: () -> Long) : GiovHttp {
         if (path.endsWith("/rating") && request.method == "POST") {
             bump("rating")
             val answer = ratingResponder?.invoke(logged) ?: return reply(mapOf("error" to "not_found"), 404)
+            return reply(answer.second, answer.first, answer.third)
+        }
+        if (path.endsWith("/nps") && request.method == "POST") {
+            bump("nps")
+            val answer = npsResponder?.invoke(logged) ?: return reply(mapOf("error" to "not_found"), 404)
             return reply(answer.second, answer.first, answer.third)
         }
         if (path.endsWith("/feedback") && request.method == "POST") {

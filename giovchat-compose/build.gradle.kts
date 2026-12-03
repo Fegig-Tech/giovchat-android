@@ -48,13 +48,14 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     // Keeps a composable-owned controller across configuration changes (rememberGiovChatController).
     implementation(libs.lifecycle.viewmodel.compose)
+    // The built-in attachment picker: the Photo Picker and document picker through ActivityResult contracts.
+    implementation(libs.activity.compose)
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)
-    testImplementation(libs.activity.compose)
     testImplementation(libs.kotlinx.coroutines.test)
     // Registers the empty activity the Compose test rule starts, for both unit test variants (debug and release).
     testImplementation(libs.compose.ui.test.manifest)

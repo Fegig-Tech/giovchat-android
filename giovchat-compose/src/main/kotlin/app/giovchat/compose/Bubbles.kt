@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import app.giovchat.core.GiovAnswerVote
 import app.giovchat.core.GiovDelivery
 import app.giovchat.core.GiovMessage
+import app.giovchat.core.GiovNpsBlock
 import app.giovchat.core.GiovRatingBlock
 import app.giovchat.core.GiovRole
 import app.giovchat.core.messageSenderLabel
@@ -157,6 +158,9 @@ internal fun MessageBubble(
     /** The rating card to draw under the text; null draws none. */
     rating: GiovRatingBlock? = null,
     onRate: (suspend (Int, String?) -> Unit)? = null,
+    /** The NPS survey card to draw under the text; null draws none. */
+    nps: GiovNpsBlock? = null,
+    onNps: (suspend (Int, String?) -> Unit)? = null,
     /** Thumbs under a GiovBot answer (the visitor's vote is [GiovMessage.feedback]); false draws none. */
     thumbs: Boolean = false,
     onVote: (suspend (GiovAnswerVote?, String?) -> Unit)? = null,
@@ -192,7 +196,7 @@ internal fun MessageBubble(
         visitor = visitor,
         modifier = Modifier.testTag("bubble:${message.key}").semantics { this[GiovFillKey] = (if (visitor) look.visitorBubble else look.agentBubble).toArgb() },
         leading = if (isBot) ({ GiovBotMark() }) else null,
-        below = if (failed || (rating != null && onRate != null) || (thumbs && onVote != null)) ({
+        below = if (failed || (rating != null && onRate != null) || (nps != null && onNps != null) || (thumbs && onVote != null)) ({
             if (failed) Row(verticalAlignment = Alignment.CenterVertically) {
                 val retryText = if (onRetry != null) "${strings.notSent} · ${strings.tapToRetry}" else strings.notSent
                 val retryModifier = Modifier
@@ -220,6 +224,13 @@ internal fun MessageBubble(
                 RatingCard(
                     rating,
                     onRate,
+                    Modifier.padding(top = 6.dp).background(look.agentBubble, RoundedCornerShape(BubbleRadius)).padding(12.dp),
+                )
+            }
+            if (nps != null && onNps != null) {
+                NpsCard(
+                    nps,
+                    onNps,
                     Modifier.padding(top = 6.dp).background(look.agentBubble, RoundedCornerShape(BubbleRadius)).padding(12.dp),
                 )
             }

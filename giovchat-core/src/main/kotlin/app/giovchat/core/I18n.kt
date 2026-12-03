@@ -82,6 +82,10 @@ public class GiovChatStrings(
     public val startNewConversation: String = "Start a new conversation",
     /** The rating card and the thumbs under GiovBot answers. */
     public val rating: GiovRatingStrings = GiovRatingStrings.EN,
+    /** The NPS survey card. */
+    public val nps: GiovNpsStrings = GiovNpsStrings.EN,
+    /** Under the composer while the message is over the server's limit. */
+    public val messageTooLong: (Int) -> String = { max -> "Message is too long. Keep it under $max characters." },
 ) {
     /** These strings with the given ones replaced. Blank strings are ignored. */
     public fun withOverrides(
@@ -132,6 +136,8 @@ public class GiovChatStrings(
         startChat: String? = null,
         startNewConversation: String? = null,
         rating: GiovRatingStrings? = null,
+        nps: GiovNpsStrings? = null,
+        messageTooLong: ((Int) -> String)? = null,
     ): GiovChatStrings = GiovChatStrings(
         loading = keep(loading) ?: this.loading,
         tryAgain = keep(tryAgain) ?: this.tryAgain,
@@ -168,6 +174,7 @@ public class GiovChatStrings(
         typeNotAllowed = typeNotAllowed ?: this.typeNotAllowed,
         fileTooLarge = fileTooLarge ?: this.fileTooLarge,
         tooManyFiles = tooManyFiles ?: this.tooManyFiles,
+        messageTooLong = messageTooLong ?: this.messageTooLong,
         openAttachment = openAttachment ?: this.openAttachment,
         attachment = keep(attachment) ?: this.attachment,
         image = keep(image) ?: this.image,
@@ -180,6 +187,7 @@ public class GiovChatStrings(
         startChat = keep(startChat) ?: this.startChat,
         startNewConversation = keep(startNewConversation) ?: this.startNewConversation,
         rating = rating ?: this.rating,
+        nps = nps ?: this.nps,
     )
 
     /** The sentence a person sees for a failure; the SDK never shows server text. */
@@ -231,6 +239,7 @@ private val EN: GiovChatStrings = GiovChatStrings(
     typeNotAllowed = { name -> "$name: this file type is not allowed." },
     fileTooLarge = { name, maxMb -> "$name: files must be ${n(maxMb)} MB or smaller." },
     tooManyFiles = { max -> "You can attach up to $max files at a time." },
+    messageTooLong = { max -> "Message is too long. Keep it under $max characters." },
     openAttachment = { name -> "Open $name" },
     attachment = "Attachment",
     image = "Image",
@@ -243,6 +252,7 @@ private val EN: GiovChatStrings = GiovChatStrings(
     startChat = "Start chat",
     startNewConversation = "Start a new conversation",
     rating = GiovRatingStrings.EN,
+    nps = GiovNpsStrings.EN,
 )
 
 private val FR: GiovChatStrings = GiovChatStrings(
@@ -281,6 +291,7 @@ private val FR: GiovChatStrings = GiovChatStrings(
     typeNotAllowed = { name -> "$name : ce type de fichier n'est pas autorisé." },
     fileTooLarge = { name, maxMb -> "$name : les fichiers doivent faire ${n(maxMb)} Mo maximum." },
     tooManyFiles = { max -> "Vous pouvez joindre jusqu'à $max fichiers à la fois." },
+    messageTooLong = { max -> "Le message est trop long. Gardez-le sous $max caractères." },
     openAttachment = { name -> "Ouvrir $name" },
     attachment = "Pièce jointe",
     image = "Image",
@@ -293,6 +304,7 @@ private val FR: GiovChatStrings = GiovChatStrings(
     startChat = "Démarrer le chat",
     startNewConversation = "Démarrer une nouvelle conversation",
     rating = GiovRatingStrings.FR,
+    nps = GiovNpsStrings.FR,
 )
 
 private val ES: GiovChatStrings = GiovChatStrings(
@@ -331,6 +343,7 @@ private val ES: GiovChatStrings = GiovChatStrings(
     typeNotAllowed = { name -> "$name: este tipo de archivo no está permitido." },
     fileTooLarge = { name, maxMb -> "$name: los archivos deben pesar ${n(maxMb)} MB o menos." },
     tooManyFiles = { max -> "Puedes adjuntar hasta $max archivos a la vez." },
+    messageTooLong = { max -> "El mensaje es demasiado largo. Mantenlo por debajo de $max caracteres." },
     openAttachment = { name -> "Abrir $name" },
     attachment = "Archivo adjunto",
     image = "Imagen",
@@ -343,6 +356,7 @@ private val ES: GiovChatStrings = GiovChatStrings(
     startChat = "Iniciar chat",
     startNewConversation = "Iniciar una conversación nueva",
     rating = GiovRatingStrings.ES,
+    nps = GiovNpsStrings.ES,
 )
 
 private val PT: GiovChatStrings = GiovChatStrings(
@@ -381,6 +395,7 @@ private val PT: GiovChatStrings = GiovChatStrings(
     typeNotAllowed = { name -> "$name: este tipo de arquivo não é permitido." },
     fileTooLarge = { name, maxMb -> "$name: os arquivos devem ter até ${n(maxMb)} MB." },
     tooManyFiles = { max -> "Você pode anexar até $max arquivos por vez." },
+    messageTooLong = { max -> "A mensagem é muito longa. Mantenha-a abaixo de $max caracteres." },
     openAttachment = { name -> "Abrir $name" },
     attachment = "Anexo",
     image = "Imagem",
@@ -393,6 +408,7 @@ private val PT: GiovChatStrings = GiovChatStrings(
     startChat = "Iniciar chat",
     startNewConversation = "Iniciar uma nova conversa",
     rating = GiovRatingStrings.PT,
+    nps = GiovNpsStrings.PT,
 )
 
 private val DE: GiovChatStrings = GiovChatStrings(
@@ -431,6 +447,7 @@ private val DE: GiovChatStrings = GiovChatStrings(
     typeNotAllowed = { name -> "$name: Dieser Dateityp ist nicht erlaubt." },
     fileTooLarge = { name, maxMb -> "$name: Dateien dürfen höchstens ${n(maxMb)} MB groß sein." },
     tooManyFiles = { max -> "Du kannst bis zu $max Dateien auf einmal anhängen." },
+    messageTooLong = { max -> "Die Nachricht ist zu lang. Halte sie unter $max Zeichen." },
     openAttachment = { name -> "$name öffnen" },
     attachment = "Anhang",
     image = "Bild",
@@ -443,6 +460,7 @@ private val DE: GiovChatStrings = GiovChatStrings(
     startChat = "Chat starten",
     startNewConversation = "Neue Unterhaltung starten",
     rating = GiovRatingStrings.DE,
+    nps = GiovNpsStrings.DE,
 )
 
 /** Every shipped language, by code. */

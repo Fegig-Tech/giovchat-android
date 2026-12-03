@@ -273,7 +273,9 @@ internal class ControllerHolder : ViewModel() {
  * @param primaryColor overrides the dashboard's brand colour.
  * @param styleOverrides fonts and colours per surface; layout and the branding footer stay SDK-controlled.
  * @param strings replaces any interface string, e.g. `{ it.withOverrides(sendMessage = "Envoyer") }`.
- * @param attachmentPicker enables attachments with the app's own picker; without it the attach button is hidden.
+ * @param attachmentPicker your own picker. Left null, the chat uses the system Photo Picker and document picker
+ *   ([rememberGiovAttachmentPicker]; no storage permission).
+ * @param attachmentsEnabled false turns attachments off (the attach button is hidden).
  * @param onOpenUrl how links and attachments open (default: `ACTION_VIEW`). Only http(s) and mailto links reach it.
  * @param imageLoader loads avatars and image attachments (default: OkHttp with a memory cache).
  * @param safeArea keeps content clear of the status bar, cutouts, the keyboard and the navigation bar; turn it off
@@ -312,6 +314,7 @@ public fun GiovChat(
     lifecycleOwner: LifecycleOwner = ProcessLifecycleOwner.get(),
     http: GiovHttp? = null,
     socketFactory: GiovSocketFactory? = null,
+    attachmentsEnabled: Boolean = true,
 ) {
     val controller = rememberGiovChatController(
         tenantKey = tenantKey,
@@ -345,6 +348,7 @@ public fun GiovChat(
         primaryColor = primaryColor,
         styleOverrides = styleOverrides,
         attachmentPicker = attachmentPicker,
+        attachmentsEnabled = attachmentsEnabled,
         onOpenUrl = onOpenUrl,
         imageLoader = imageLoader,
         safeArea = safeArea,
@@ -384,9 +388,15 @@ public fun GiovChat(
     safeArea: Boolean = true,
     lifecycleOwner: LifecycleOwner = ProcessLifecycleOwner.get(),
     forwardLifecycle: Boolean = true,
+    attachmentsEnabled: Boolean = true,
 ) {
     val ui by controller.state.collectAsState()
     val context = LocalContext.current
+    val picker = when {
+        !attachmentsEnabled -> null
+        attachmentPicker != null -> attachmentPicker
+        else -> rememberGiovAttachmentPicker()
+    }
     val scope = rememberCoroutineScope()
     var input by rememberSaveable(controller) { mutableStateOf("") }
     val draft = remember(controller) { DraftState() }
@@ -486,7 +496,7 @@ public fun GiovChat(
                             initial = initialContact,
                             onSubmit = { info -> scope.launch { controller.submitContact(info) } },
                         )
-                        else -> Conversation(controller, ui, attachmentPicker, draft, input) { input = it }
+                        else -> Conversation(controller, ui, picker, draft, input) { input = it }
                     }
                 }
                 if (config?.showBranding != false) BrandingFooter(look.style, look.openUrl)
@@ -516,7 +526,9 @@ private fun Conversation(
     val listState = rememberLazyListState()
 
     val composing = ui.phase == GiovChatPhase.READY || ui.phase == GiovChatPhase.CONNECTING || ui.phase == GiovChatPhase.ACTIVE
-    val canSend = composing && !ui.sending && !busy && (input.trim().isNotEmpty() || files.isNotEmpty())
+    // A long paste is kept whole and flagged: nothing is cut silently, and Send waits until it fits.
+    val tooLong = isMessageTooLong(input)
+    val canSend = composing && !ui.sending && !busy && !tooLong && (input.trim().isNotEmpty() || files.isNotEmpty())
     val policy = config?.attachmentPolicy
     val canAttach = picker != null && ui.hasConversation && policy != null && policy.enabled && policy.allowedTypes.isNotEmpty()
 
@@ -624,6 +636,8 @@ private fun Conversation(
                     onDiscard = id?.let { { controller.discardMessage(it) } },
                     rating = message.rating?.takeIf { ui.showsRatingCard && ui.ratingsAvailable && !it.replaced },
                     onRate = { score, comment -> controller.submitRating(score, comment, message.rating?.requestId) },
+                    nps = message.nps?.takeIf { ui.showsRatingCard },
+                    onNps = { score, comment -> controller.submitNps(score, comment, message.nps?.requestId) },
                     thumbs = ui.showsAnswerFeedback && ui.feedbackAvailable && message.allowsAnswerFeedback,
                     onVote = { vote, reason -> controller.submitAnswerFeedback(message.id, vote, reason) },
                 )
@@ -653,6 +667,7 @@ private fun Conversation(
             // Typing stays possible while files upload; only sending waits (canSend).
             enabled = composing,
             canSend = canSend,
+            tooLong = tooLong,
             onSend = ::send,
             onAttach = if (canAttach) ::attach else null,
             attachEnabled = !ui.sending && files.size < MAX_ATTACHED_FILES,

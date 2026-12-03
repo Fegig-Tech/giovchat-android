@@ -89,6 +89,7 @@ class UiRig(
         primaryColor: Color? = null,
         onClose: (() -> Unit)? = null,
         picker: GiovAttachmentPicker? = null,
+        attachments: Boolean = true,
         style: GiovChatStyleOverrides = GiovChatStyleOverrides(),
         strings: ((GiovChatStrings) -> GiovChatStrings)? = null,
         forwardLifecycle: Boolean = true,
@@ -101,6 +102,7 @@ class UiRig(
                 primaryColor = primaryColor,
                 onClose = onClose,
                 attachmentPicker = picker,
+                attachmentsEnabled = attachments,
                 styleOverrides = style,
                 strings = strings,
                 onOpenUrl = { opened += it },
@@ -116,9 +118,10 @@ class UiRig(
         primaryColor: Color? = null,
         onClose: (() -> Unit)? = null,
         picker: GiovAttachmentPicker? = null,
+        attachments: Boolean = true,
         style: GiovChatStyleOverrides = GiovChatStyleOverrides(),
     ) {
-        rule.setContent { Chat(theme = theme, primaryColor = primaryColor, onClose = onClose, picker = picker, style = style) }
+        rule.setContent { Chat(theme = theme, primaryColor = primaryColor, onClose = onClose, picker = picker, attachments = attachments, style = style) }
         settle()
     }
 

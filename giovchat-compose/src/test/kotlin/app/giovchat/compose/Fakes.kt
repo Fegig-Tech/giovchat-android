@@ -112,6 +112,9 @@ class FakeServer(private val now: () -> Long) : GiovHttp {
     /** Whether the rating and feedback routes exist (an older server answers 404). */
     var ratingsEnabled = true
 
+    /** The status the NPS route answers with (200 saves, 409 is `nps_closed`). */
+    var npsStatus = 200
+
     /** `open` or `closed` in the history answer. */
     var status = "open"
 
@@ -169,6 +172,12 @@ class FakeServer(private val now: () -> Long) : GiovHttp {
             if (!ratingsEnabled) return reply(mapOf("error" to "not_found"), 404)
             val score = logged.json["score"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content.toInt() }
             return reply(mapOf("requestId" to (logged.json["requestId"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content } ?: "req-1"), "score" to score, "comment" to null, "closesAt" to System.currentTimeMillis() + 86_400_000, "ratedAt" to now()))
+        }
+        if (path.endsWith("/nps") && request.method == "POST") {
+            bump("nps")
+            if (npsStatus != 200) return reply(mapOf("error" to (if (npsStatus == 409) "nps_closed" else "boom")), npsStatus)
+            val score = logged.json["score"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content.toInt() }
+            return reply(mapOf("requestId" to (logged.json["requestId"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content } ?: "nreq-1"), "score" to score, "comment" to (logged.json["comment"]?.let { (it as kotlinx.serialization.json.JsonPrimitive).content }), "closesAt" to System.currentTimeMillis() + 86_400_000, "answeredAt" to now()))
         }
         if (path.endsWith("/feedback") && request.method == "POST") {
             bump("feedback")
